@@ -26,7 +26,7 @@ export default function Navbar() {
     ];
 
     return (
-        <nav className="fixed inset-x-0 bottom-0 h-16 w-full  backdrop-blur-md border-t border-gray-200">
+        <nav className="fixed inset-x-0 bottom-0 h-16 w-full border-t bg-zinc-900 border-zinc-600">
 
             <div className="flex h-full items-center justify-around px-6">
 

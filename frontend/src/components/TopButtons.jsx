@@ -1,3 +1,4 @@
+import TopButtons from '../components/TopButtons';
 export default function () {
     return (
         <div className="flex gap-5">

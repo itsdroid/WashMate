@@ -18,7 +18,8 @@ function App() {
           <Route path='/' element={<Home />}> </Route>
           <Route path='/orders' element={<Orders />}> </Route>
           <Route path='/notifications' element={<Notification />}> </Route>
-          <Route path='/user' element={<User />}> </Route>
+          <Route path='/profile' element={<User />}> </Route>
+
         </Routes>
 
         <Navbar />
