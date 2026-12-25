@@ -1,11 +1,10 @@
+import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { FilterPills } from "@/components/dashboard/FilterPills";
 import { PageHeader } from "@/components/dashboard/PageHeader";
-import {
-  formatRupees,
-  invoices,
-  invoiceStatuses,
-} from "@/components/dashboard/data";
+import { formatRupees, invoiceStatuses } from "@/components/dashboard/data";
+import { getInvoices } from "../services/invoices.js";
+
 const description =
   "Invoices for your laundry orders: what has been paid, what is due and what is overdue.";
 const statusStyles = {
@@ -13,13 +12,55 @@ const statusStyles = {
   Unpaid: "bg-secondary-soft text-secondary-foreground",
   Overdue: "bg-ink text-ink-foreground",
 };
-const sumOf = (status) =>
-  invoices
-    .filter((i) => i.status === status)
-    .reduce((sum, i) => sum + i.amount, 0);
+
 export function Billing() {
   const [searchParams, setSearchParams] = useSearchParams();
   const rawStatus = searchParams.get("status");
+
+  // const [invoices, setInvoices] = useState([
+  //   {
+  //     id: "INV-2046",
+  //     orderId: "WM1024",
+  //     customer: "Priya Sharma",
+  //     date: "24 Dec",
+  //     amount: 450,
+  //     status: "Unpaid",
+  //   },
+  //   {
+  //     id: "INV-2045",
+  //     orderId: "WM1023",
+  //     customer: "Rahul Mehta",
+  //     date: "23 Dec",
+  //     amount: 820,
+  //     status: "Unpaid",
+  //   },
+  // ]);
+
+  const [invoices, setInvoices] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    async function fetchInvoices() {
+      try {
+        const data = await getInvoices();
+        setInvoices(data);
+      } catch (error) {
+        console.error(error);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    fetchInvoices();
+  }, []);
+
+  if (loading) return <p>Loading invoices...</p>;
+
+  const sumOf = (status) =>
+    invoices
+      .filter((i) => i.status === status)
+      .reduce((sum, i) => sum + i.amount, 0);
+
   const status = invoiceStatuses.find((s) => s === rawStatus) ?? "All";
   const visible =
     status === "All" ? invoices : invoices.filter((i) => i.status === status);
