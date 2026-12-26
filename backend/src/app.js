@@ -12,7 +12,7 @@ import helmet from "helmet";
 import { rateLimit } from "express-rate-limit";
 
 const app = express();
-const frontendUrls = (process.env.FRONTEND_URL || "http://localhost:5173")
+const frontendUrls = (process.env.FRONTEND_URL)
   .split(",")
   .map((url) => url.trim());
 

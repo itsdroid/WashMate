@@ -3,7 +3,7 @@ import app from "./src/app.js";
 import connectDB from "./src/config/db.js";
 import User from "./src/models/User.js";
 
-const port = Number(process.env.PORT) || 3000;
+const port = Number(process.env.PORT);
 
 try {
   await connectDB();
