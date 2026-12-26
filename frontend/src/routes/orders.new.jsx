@@ -59,6 +59,18 @@ export function NewOrder() {
     ? ""
     : "Enter a 10-digit phone number.";
   const itemsError = items.length > 0 ? "" : "Add at least one garment.";
+  const popupGarments = garments.filter(
+    (garment) => (garmentQuantities[garment] || 0) > 0,
+  );
+  const popupGarmentCount = popupGarments.reduce(
+    (count, garment) => count + garmentQuantities[garment],
+    0,
+  );
+  const popupSubtotal = selectedService
+    ? priceByWeight
+      ? Number(totalWeight || 0) * selectedService.price
+      : popupGarmentCount * selectedService.price
+    : 0;
   const invalidWeight = items.some(
     (item) =>
       item.pricingType === "perKg" &&
@@ -276,7 +288,7 @@ export function NewOrder() {
                   .map((service, index) => {
                     const selectedCount = items
                       .filter((item) => item.service === service.name)
-                      .reduce((sum, item) => sum + item.quantity, 0);
+                      .reduce((sum, item) => sum + getGarmentCount(item), 0);
 
                     return (
                       <ServiceCard
@@ -335,69 +347,84 @@ export function NewOrder() {
               <ul className="mt-3 flex flex-col gap-3">
                 {items.map((item, index) => (
                   <li
-                    key={`${item.garment}-${item.service}`}
+                    key={`${item.service}-${item.pricingType}`}
                     className="rounded-2xl bg-white/10 p-3"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         <p className="truncate text-sm font-bold">
-                          {item.quantity} {item.garment}{item.quantity === 1 ? "" : "s"}
+                          {item.service}
                         </p>
                         <p className="mt-0.5 text-xs text-ink-muted-foreground">
-                          {item.service}
+                          {item.totalGarmentCount} garments collected
                         </p>
                       </div>
                       <button
                         type="button"
-                        aria-label={`Remove ${item.garment} under ${item.service}`}
+                        aria-label={`Remove ${item.service} from the order`}
                         onClick={() => setItems((current) => current.filter((_, itemIndex) => itemIndex !== index))}
                         className="grid size-8 shrink-0 place-items-center rounded-full text-ink-muted-foreground hover:bg-white/10 hover:text-ink-foreground"
                       >
                         <X className="size-4" />
                       </button>
                     </div>
-                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex h-8 items-center rounded-full bg-ink">
-                        <button
-                          type="button"
-                          aria-label={`Remove one ${item.garment}`}
-                          onClick={() => updateItem(index, "quantity", item.quantity - 1)}
-                          disabled={item.quantity <= 1}
-                          className="grid size-8 place-items-center rounded-full disabled:opacity-40"
-                        >
-                          <Minus className="size-3.5" />
-                        </button>
-                        <span className="min-w-5 text-center text-xs font-bold">{item.quantity}</span>
-                        <button
-                          type="button"
-                          aria-label={`Add one ${item.garment}`}
-                          onClick={() => updateItem(index, "quantity", item.quantity + 1)}
-                          className="grid size-8 place-items-center rounded-full"
-                        >
-                          <Plus className="size-3.5" />
-                        </button>
-                      </div>
-                      {item.pricingType === "perKg" ? (
-                        <label className="flex items-center gap-1.5 text-xs text-ink-muted-foreground">
-                          Weight
+                    <ul className="mt-2 divide-y divide-white/10">
+                      {item.garments.map((garment) => (
+                        <li key={garment.garment} className="flex items-center justify-between gap-2 py-2">
+                          <span className="text-sm">{garment.garment}</span>
+                          <div className="flex items-center gap-1">
+                            <button
+                              type="button"
+                              aria-label={`Remove one ${garment.garment}`}
+                              onClick={() => changeGroupGarmentQuantity(index, garment.garment, -1)}
+                              disabled={garment.quantity <= 1}
+                              className="grid size-7 place-items-center rounded-full bg-ink disabled:opacity-40"
+                            >
+                              <Minus className="size-3" />
+                            </button>
+                            <span className="min-w-6 text-center text-xs font-bold">{garment.quantity}</span>
+                            <button
+                              type="button"
+                              aria-label={`Add one ${garment.garment}`}
+                              onClick={() => changeGroupGarmentQuantity(index, garment.garment, 1)}
+                              className="grid size-7 place-items-center rounded-full bg-ink"
+                            >
+                              <Plus className="size-3" />
+                            </button>
+                            <button
+                              type="button"
+                              aria-label={`Remove ${garment.garment} from ${item.service}`}
+                              onClick={() => removeGroupGarment(index, garment.garment)}
+                              className="ml-1 grid size-7 place-items-center rounded-full text-ink-muted-foreground"
+                            >
+                              <X className="size-3" />
+                            </button>
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                    {item.pricingType === "perKg" ? (
+                      <label className="mt-3 flex items-center justify-between gap-3 text-xs text-ink-muted-foreground">
+                        Total collected weight
+                        <span className="flex items-center gap-1.5">
                           <input
-                            aria-label={`Weight for ${item.garment} under ${item.service}`}
+                            aria-label={`Total collected weight for ${item.service}`}
                             type="number"
                             min="0.01"
                             step="0.01"
-                            value={item.weight}
-                            onChange={(event) => updateItem(index, "weight", event.target.value)}
+                            value={item.totalWeight}
+                            onChange={(event) => updateGroupWeight(index, event.target.value)}
                             className="h-8 w-20 rounded-lg bg-ink px-2 text-right text-ink-foreground outline-none"
                           />
                           kg
-                        </label>
-                      ) : null}
-                    </div>
+                        </span>
+                      </label>
+                    ) : null}
                     <div className="mt-2 flex items-center justify-between gap-2 text-xs">
                       <span className="text-ink-muted-foreground">
                         {item.pricingType === "perKg"
-                          ? `${item.weight || 0} kg × ${formatRupees(item.price)}/kg`
-                          : `${formatRupees(item.price)} per piece`}
+                          ? `${item.totalWeight || 0} kg × ${formatRupees(item.price)}/kg`
+                          : `${item.totalGarmentCount} items × ${formatRupees(item.price)}/item`}
                       </span>
                       <span className="font-bold">{formatRupees(getItemTotal(item))}</span>
                     </div>
@@ -421,7 +448,7 @@ export function NewOrder() {
             ) : null}
             {tried && invalidWeight ? (
               <p role="alert" className="mt-3 text-sm font-semibold text-primary">
-                Enter a weight greater than 0 kg for each per-kg item.
+                Enter a total collected weight greater than 0 kg.
               </p>
             ) : null}
             {saveError ? (
@@ -459,7 +486,7 @@ export function NewOrder() {
                   Add garments
                 </h2>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  {selectedService.name} · {formatRupees(selectedService.price)} per {selectedService.unit}
+                  {selectedService.name} · {formatRupees(selectedService.price)} per item
                 </p>
               </div>
               <button
@@ -471,12 +498,7 @@ export function NewOrder() {
                 <X className="size-5" />
               </button>
             </div>
-            {selectedService.unit === "kg" ? (
-              <p className="mt-3 rounded-xl bg-secondary-soft px-3 py-2 text-xs text-foreground/75">
-                Enter the combined weight for each selected garment type. Price is based on weight.
-              </p>
-            ) : null}
-            <div className="mt-4 space-y-2 overflow-y-auto pr-1">
+            <div className="mt-4 min-h-0 flex-1 space-y-2 overflow-y-auto pr-1">
               {garments.map((garment) => {
                 const quantity = garmentQuantities[garment] || 0;
 
@@ -484,22 +506,6 @@ export function NewOrder() {
                   <div key={garment} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-muted p-3">
                     <span className="min-w-24 font-semibold">{garment}</span>
                     <div className="flex flex-wrap items-center justify-end gap-3">
-                      {selectedService.unit === "kg" && quantity > 0 ? (
-                        <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                          Weight
-                          <input
-                            aria-label={`Weight in kg for ${garment}`}
-                            type="number"
-                            min="0.01"
-                            step="0.01"
-                            value={garmentWeights[garment] || ""}
-                            onChange={(event) => setGarmentWeights((current) => ({ ...current, [garment]: event.target.value }))}
-                            placeholder="0.0"
-                            className="h-9 w-20 rounded-xl bg-card px-2 text-right text-sm outline-none"
-                          />
-                          kg
-                        </label>
-                      ) : null}
                       <div className="flex h-10 items-center rounded-full bg-card">
                         <button
                           type="button"
@@ -523,6 +529,60 @@ export function NewOrder() {
                   </div>
                 );
               })}
+            </div>
+            <label className={`mt-4 flex items-center justify-between gap-3 rounded-2xl bg-muted p-4 ${selectedService.unit !== "kg" ? "opacity-60" : ""}`}>
+              <span>
+                <span className="block font-bold">Price by Weight</span>
+                <span className="mt-1 block text-xs text-muted-foreground">
+                  {selectedService.unit === "kg"
+                    ? `${formatRupees(selectedService.price)} per kg`
+                    : "A per-kg rate is not configured for this service."}
+                </span>
+              </span>
+              <input
+                type="checkbox"
+                aria-label="Price by Weight"
+                checked={priceByWeight}
+                disabled={selectedService.unit !== "kg"}
+                onChange={(event) => setPriceByWeight(event.target.checked)}
+                className="relative h-7 w-12 shrink-0 cursor-pointer appearance-none rounded-full bg-border transition-colors checked:bg-primary before:absolute before:top-1 before:left-1 before:size-5 before:rounded-full before:bg-card before:transition-transform checked:before:translate-x-5 disabled:cursor-not-allowed"
+              />
+            </label>
+            {priceByWeight ? (
+              <label className="block text-sm font-semibold">
+                Total collected weight (kg)
+                <input
+                  aria-label="Total collected weight (kg)"
+                  type="number"
+                  min="0.01"
+                  step="0.01"
+                  value={totalWeight}
+                  onChange={(event) => setTotalWeight(event.target.value)}
+                  placeholder="Example: 3.5"
+                  className="mt-2 h-12 w-full rounded-full bg-muted px-5 text-[15px] font-medium outline-hidden focus-visible:ring-3 focus-visible:ring-ring"
+                />
+              </label>
+            ) : null}
+            <div className="rounded-2xl bg-secondary-soft p-4 text-sm">
+              <p className="font-bold">Calculation summary</p>
+              {priceByWeight ? (
+                <p className="mt-1 text-foreground/75">
+                  {popupGarmentCount} garments · {Number(totalWeight || 0)} kg × {formatRupees(selectedService.price)}/kg = {formatRupees(popupSubtotal)}
+                </p>
+              ) : popupGarments.length > 0 ? (
+                <div className="mt-1 space-y-1 text-foreground/75">
+                  {popupGarments.map((garment) => (
+                    <p key={garment}>
+                      {garmentQuantities[garment]} {garment} × {formatRupees(selectedService.price)} = {formatRupees(garmentQuantities[garment] * selectedService.price)}
+                    </p>
+                  ))}
+                  <p className="pt-1 font-bold text-foreground">
+                    Item subtotal: {formatRupees(popupSubtotal)}
+                  </p>
+                </div>
+              ) : (
+                <p className="mt-1 text-foreground/75">Choose garments to see the item-wise price.</p>
+              )}
             </div>
             {selectionError ? (
               <p role="alert" className="mt-3 text-sm font-semibold text-destructive">

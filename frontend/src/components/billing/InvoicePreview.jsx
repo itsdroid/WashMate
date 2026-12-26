@@ -20,6 +20,13 @@ function getLineAmount(item) {
 }
 
 function getItemDescription(item) {
+  if (Array.isArray(item.garments)) {
+    const garmentSummary = item.garments
+      .map((garment) => `${garment.garment} × ${garment.quantity}`)
+      .join(", ");
+    return `${garmentSummary} — ${item.service || "Laundry service"}`;
+  }
+
   return item.garment
     ? `${item.garment} — ${item.service || "Laundry service"}`
     : item.service || "Service details unavailable";
@@ -193,9 +200,11 @@ export function InvoicePreview({ invoiceData, onClose }) {
       const description = getItemDescription(item);
       const lineAmount = getLineAmount(item);
       pdf.text(pdf.splitTextToSize(description, 85), left + 3, y);
+      const garmentCount = item.totalGarmentCount ?? item.quantity;
+      const totalWeight = item.totalWeight ?? item.weight;
       const quantityText = item.pricingType === "perKg"
-        ? `${item.quantity ?? "-"} pcs, ${item.weight ?? "-"} kg`
-        : item.quantity === undefined ? "-" : String(item.quantity);
+        ? `${garmentCount ?? "-"} pcs, ${totalWeight ?? "-"} kg`
+        : garmentCount === undefined ? "-" : String(garmentCount);
       pdf.text(quantityText, 124, y, {
         align: "right",
       });
@@ -379,8 +388,8 @@ export function InvoicePreview({ invoiceData, onClose }) {
                       </td>
                       <td className="py-4 text-right">
                         {item.pricingType === "perKg"
-                          ? `${item.quantity ?? "—"} pcs · ${item.weight ?? "—"} kg`
-                          : item.quantity ?? "—"}
+                          ? `${item.totalGarmentCount ?? item.quantity ?? "—"} pcs · ${item.totalWeight ?? item.weight ?? "—"} kg`
+                          : item.totalGarmentCount ?? item.quantity ?? "—"}
                       </td>
                       <td className="py-4 text-right">
                         {typeof item.price === "number" ? formatRupees(item.price) : "—"}

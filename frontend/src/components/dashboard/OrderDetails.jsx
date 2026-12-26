@@ -6,6 +6,18 @@ const paymentStatuses = ["Unpaid", "Paid", "Overdue"];
 const priorities = ["Low", "Normal", "High"];
 
 function itemTotal(item) {
+  if (Array.isArray(item.garments)) {
+    if (item.pricingType === "perKg") {
+      return Number(item.totalWeight || 0) * Number(item.price || 0);
+    }
+
+    const garmentCount = item.garments.reduce(
+      (count, garment) => count + Number(garment.quantity || 0),
+      0,
+    );
+    return garmentCount * Number(item.price || 0);
+  }
+
   if (item.pricingType === "perKg") {
     return Number(item.weight || 0) * Number(item.price || 0);
   }
@@ -59,11 +71,14 @@ export function OrderDetails({
   const [items, setItems] = useState(() =>
     order.items?.length
       ? order.items.map((item) => ({
+          ...item,
           garment: item.garment || "",
+          garments: item.garments?.map((garment) => ({ ...garment })) || undefined,
           service: item.service || "",
           quantity: item.quantity ?? 1,
           pricingType: item.pricingType || (item.unit === "kg" ? "perKg" : "perPiece"),
           weight: item.weight ?? "",
+          totalWeight: item.totalWeight ?? "",
           unit: item.unit || "",
           price: item.price ?? 0,
           total: item.total,
@@ -97,11 +112,14 @@ export function OrderDetails({
     setItems(
       order.items?.length
         ? order.items.map((item) => ({
+            ...item,
             garment: item.garment || "",
+            garments: item.garments?.map((garment) => ({ ...garment })) || undefined,
             service: item.service || "",
             quantity: item.quantity ?? 1,
             pricingType: item.pricingType || (item.unit === "kg" ? "perKg" : "perPiece"),
             weight: item.weight ?? "",
+            totalWeight: item.totalWeight ?? "",
             unit: item.unit || "",
             price: item.price ?? 0,
             total: item.total,
@@ -134,11 +152,20 @@ export function OrderDetails({
     setError("");
 
     const cleanItems = items.map((item) => ({
+      ...item,
       garment: (item.garment || "").trim(),
+      garments: item.garments?.map((garment) => ({
+        garment: garment.garment,
+        quantity: Number(garment.quantity) || 0,
+      })),
+      totalGarmentCount: item.garments
+        ? item.garments.reduce((count, garment) => count + Number(garment.quantity || 0), 0)
+        : item.totalGarmentCount,
       service: item.service.trim(),
       quantity: Number(item.quantity) || 0,
       pricingType: item.pricingType,
       weight: item.weight === "" ? undefined : Number(item.weight),
+      totalWeight: item.totalWeight === "" ? undefined : Number(item.totalWeight),
       unit: item.unit.trim(),
       price: Number(item.price) || 0,
       total: item.total,
@@ -154,7 +181,7 @@ export function OrderDetails({
         phone: phone.trim(),
         service,
         items: cleanItems,
-        amount: items.some((item) => item.garment)
+        amount: items.some((item) => item.garment || item.garments)
           ? items.reduce((sum, item) => sum + itemTotal(item), 0)
           : Number(amount) || 0,
         notes: notes.trim(),
@@ -265,7 +292,7 @@ export function OrderDetails({
               </label>
               <label className="text-sm font-semibold">
                 Total amount
-                <input className={fieldClass} type="number" min="0" step="0.01" value={items.some((item) => item.garment) ? items.reduce((sum, item) => sum + itemTotal(item), 0) : amount} onChange={(event) => setAmount(event.target.value)} readOnly={items.some((item) => item.garment)} required />
+                <input className={fieldClass} type="number" min="0" step="0.01" value={items.some((item) => item.garment || item.garments) ? items.reduce((sum, item) => sum + itemTotal(item), 0) : amount} onChange={(event) => setAmount(event.target.value)} readOnly={items.some((item) => item.garment || item.garments)} required />
               </label>
               <label className="text-sm font-semibold">
                 Delivery date
@@ -301,15 +328,35 @@ export function OrderDetails({
               </div>
               <div className="space-y-2">
                 {items.map((item, index) => (
-                  <div key={index} className={`grid gap-2 rounded-2xl bg-muted p-3 ${item.garment && item.pricingType === "perKg" ? "sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_4rem_5rem_5rem_7rem_auto]" : item.garment ? "sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_4rem_5rem_7rem_auto]" : "sm:grid-cols-[minmax(0,1fr)_5rem_5rem_7rem_auto]"}`}>
-                    {item.garment ? <input aria-label={`Garment for line ${index + 1}`} className={fieldClass} placeholder="Garment" value={item.garment} onChange={(event) => updateItem(index, "garment", event.target.value)} /> : null}
-                    <input aria-label={`Service line ${index + 1}`} className={fieldClass} placeholder="Garment or service" value={item.service} onChange={(event) => updateItem(index, "service", event.target.value)} />
-                    <input aria-label={`Quantity for line ${index + 1}`} className={fieldClass} type="number" min="0" step="1" value={item.quantity} onChange={(event) => updateItem(index, "quantity", event.target.value)} />
-                    {item.garment && item.pricingType === "perKg" ? <input aria-label={`Weight in kg for line ${index + 1}`} className={fieldClass} type="number" min="0.01" step="0.01" value={item.weight} onChange={(event) => updateItem(index, "weight", event.target.value)} /> : null}
-                    <input aria-label={`Unit for line ${index + 1}`} className={fieldClass} placeholder="Unit" value={item.unit} onChange={(event) => updateItem(index, "unit", event.target.value)} />
-                    <input aria-label={`Unit price for line ${index + 1}`} className={fieldClass} type="number" min="0" step="0.01" value={item.price} onChange={(event) => updateItem(index, "price", event.target.value)} readOnly={Boolean(item.garment)} />
-                    <button type="button" disabled={items.length === 1} onClick={() => setItems((current) => current.filter((_, itemIndex) => itemIndex !== index))} className="rounded-xl px-3 text-xs font-bold text-destructive disabled:opacity-40">Remove</button>
-                  </div>
+                  item.garments ? (
+                    <div key={index} className="grid gap-2 rounded-2xl bg-muted p-3 sm:grid-cols-[minmax(0,1fr)_7rem_auto]">
+                      <div>
+                        <input aria-label={`Service group ${index + 1}`} className={fieldClass} value={item.service} onChange={(event) => updateItem(index, "service", event.target.value)} />
+                        <p className="mt-2 text-xs text-muted-foreground">
+                          {item.garments.map((garment) => `${garment.garment} × ${garment.quantity}`).join(", ")} · {item.totalGarmentCount} garments
+                        </p>
+                      </div>
+                      {item.pricingType === "perKg" ? (
+                        <label className="text-xs font-semibold">
+                          Total weight (kg)
+                          <input aria-label={`Total weight for service group ${index + 1}`} className={fieldClass} type="number" min="0.01" step="0.01" value={item.totalWeight} onChange={(event) => updateItem(index, "totalWeight", event.target.value)} />
+                        </label>
+                      ) : (
+                        <p className="self-center text-xs text-muted-foreground">
+                          {formatRupees(item.price)} per item
+                        </p>
+                      )}
+                      <button type="button" disabled={items.length === 1} onClick={() => setItems((current) => current.filter((_, itemIndex) => itemIndex !== index))} className="rounded-xl px-3 text-xs font-bold text-destructive disabled:opacity-40">Remove</button>
+                    </div>
+                  ) : (
+                    <div key={index} className="grid gap-2 rounded-2xl bg-muted p-3 sm:grid-cols-[minmax(0,1fr)_5rem_5rem_7rem_auto]">
+                      <input aria-label={`Service line ${index + 1}`} className={fieldClass} placeholder="Garment or service" value={item.service} onChange={(event) => updateItem(index, "service", event.target.value)} />
+                      <input aria-label={`Quantity for line ${index + 1}`} className={fieldClass} type="number" min="0" step="1" value={item.quantity} onChange={(event) => updateItem(index, "quantity", event.target.value)} />
+                      <input aria-label={`Unit for line ${index + 1}`} className={fieldClass} placeholder="Unit" value={item.unit} onChange={(event) => updateItem(index, "unit", event.target.value)} />
+                      <input aria-label={`Unit price for line ${index + 1}`} className={fieldClass} type="number" min="0" step="0.01" value={item.price} onChange={(event) => updateItem(index, "price", event.target.value)} />
+                      <button type="button" disabled={items.length === 1} onClick={() => setItems((current) => current.filter((_, itemIndex) => itemIndex !== index))} className="rounded-xl px-3 text-xs font-bold text-destructive disabled:opacity-40">Remove</button>
+                    </div>
+                  )
                 ))}
               </div>
             </div>
@@ -344,8 +391,24 @@ export function OrderDetails({
               {order.items?.length ? (
                 <ul className="mt-2 divide-y divide-border">
                   {order.items.map((item, index) => (
-                    <li key={`${item.garment || item.service}-${index}`} className="flex justify-between gap-3 py-2 text-sm">
-                      <span>{item.garment ? `${item.garment} · ${item.service}` : item.service} · {item.quantity} {item.pricingType === "perKg" ? "pcs" : item.unit}{item.pricingType === "perKg" ? ` · ${item.weight} kg` : ""}</span>
+                    <li key={`${item.service || item.garment}-${index}`} className="flex justify-between gap-3 py-2 text-sm">
+                      <span>
+                        {item.garments ? (
+                          <>
+                            <span className="block font-semibold">{item.service}</span>
+                            <span className="block text-muted-foreground">
+                              {item.garments.map((garment) => `${garment.garment} × ${garment.quantity}`).join(", ")} · {item.totalGarmentCount} garments
+                            </span>
+                            {item.pricingType === "perKg" ? (
+                              <span className="block text-muted-foreground">
+                                {item.totalWeight} kg × {formatRupees(item.price)}/kg
+                              </span>
+                            ) : null}
+                          </>
+                        ) : (
+                          `${item.garment ? `${item.garment} · ` : ""}${item.service} · ${item.quantity} ${item.unit}`
+                        )}
+                      </span>
                       <span className="font-bold">{formatRupees(itemTotal(item))}</span>
                     </li>
                   ))}
