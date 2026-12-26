@@ -1,9 +1,10 @@
 import axios from "axios";
 
 const api = axios.create({
-  baseURL: import.meta.env.BKND_URI
+  baseURL: import.meta.env.VITE_BKND_URI
 });
 
+  console.log(api);
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem("washmate-token");
 
