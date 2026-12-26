@@ -366,3 +366,59 @@ section[id] {
     transition: none;
   }
 }
+
+@media print {
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+
+  html,
+  body,
+  #root {
+    height: auto !important;
+    overflow: visible !important;
+    background: white !important;
+  }
+
+  body * {
+    visibility: hidden !important;
+  }
+
+  .wm-invoice-preview,
+  .wm-invoice-preview * {
+    visibility: visible !important;
+  }
+
+  .wm-invoice-preview {
+    position: absolute !important;
+    inset: 0 !important;
+    overflow: visible !important;
+    background: white !important;
+    padding: 0 !important;
+  }
+
+  .wm-invoice-preview-content {
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+  }
+
+  .wm-invoice-preview-actions {
+    display: none !important;
+  }
+
+  .wm-invoice-sheet {
+    width: 100% !important;
+    max-width: none !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+  }
+
+  .wm-invoice-sheet > section:last-of-type {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+}

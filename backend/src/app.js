@@ -5,11 +5,14 @@ import authRoutes from "./routes/auth.routes.js";
 import customerRoutes from "./routes/customer.routes.js";
 import dashboardRoutes from "./routes/dashboard.routes.js";
 import invoiceRoutes from "./routes/invoice.routes.js";
+import notificationRoutes from "./routes/notification.routes.js";
 import orderRoutes from "./routes/order.routes.js";
 import workerRoutes from "./routes/worker.routes.js";
 
 const app = express();
-const frontendUrl = process.env.FRONTEND_URL || "http://localhost:5173";
+const frontendUrls = (process.env.FRONTEND_URL || "http://localhost:5173")
+  .split(",")
+  .map((url) => url.trim());
 
 function requireOwner(req, res, next) {
   if (req.user.role !== "owner") {
@@ -19,7 +22,7 @@ function requireOwner(req, res, next) {
   next();
 }
 
-app.use(cors({ origin: frontendUrl, credentials: true }));
+app.use(cors({ origin: frontendUrls, credentials: true }));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
@@ -30,7 +33,8 @@ app.get("/", (req, res) => {
 app.use("/api/auth", authRoutes);
 app.use("/api/orders", authenticate, orderRoutes);
 app.use("/api/customers", authenticate, customerRoutes);
-app.use("/api/invoices", authenticate, requireOwner, invoiceRoutes);
+app.use("/api/invoices", authenticate, invoiceRoutes);
+app.use("/api/notifications", authenticate, requireOwner, notificationRoutes);
 app.use("/api/workers", authenticate, requireOwner, workerRoutes);
 app.use("/api/dashboard", authenticate, requireOwner, dashboardRoutes);
 

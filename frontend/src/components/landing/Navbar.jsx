@@ -10,12 +10,18 @@ const links = [
   { label: "Features", hash: "#features" },
   { label: "How It Works", hash: "#how-it-works" },
   { label: "About", hash: "#about" },
-  { label: "Dashboard", hash: "dashboard"}
 ];
 
 export function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
+  const signedIn = Boolean(localStorage.getItem("washmate-token"));
+  const accountButtonClass = signedIn
+    ? cn(btnPrimary, "h-10 px-5 text-sm")
+    : "rounded-lg px-4 py-2 text-sm font-semibold text-navy transition-opacity hover:opacity-70";
+  const mobileAccountButtonClass = signedIn
+    ? cn(btnPrimary, "col-span-2")
+    : "inline-flex h-12 items-center justify-center rounded-full border border-border bg-card text-[15px] font-semibold text-navy";
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8);
@@ -51,15 +57,17 @@ export function Navbar() {
         </nav>
 
         <div className="hidden items-center gap-2 md:flex">
-          <a
-            href="#early-access"
-            className="rounded-lg px-4 py-2 text-sm font-semibold text-navy transition-opacity hover:opacity-70"
+          <Link
+            to={signedIn ? "/dashboard" : "/login"}
+            className={accountButtonClass}
           >
-            Login
-          </a>
-          <a href="#early-access" className={cn(btnPrimary, "h-10 px-5 text-sm")}>
-            Get Started
-          </a>
+            {signedIn ? "Dashboard" : "Login"}
+          </Link>
+          {!signedIn ? (
+            <Link to="/register" className={cn(btnPrimary, "h-10 px-5 text-sm")}>
+              Sign up
+            </Link>
+          ) : null}
         </div>
 
         <button
@@ -93,20 +101,22 @@ export function Navbar() {
               </a>
             ))}
             <div className="mt-3 grid grid-cols-2 gap-3">
-              <a
-                href="#early-access"
+              <Link
+                to={signedIn ? "/dashboard" : "/login"}
                 onClick={() => setOpen(false)}
-                className="inline-flex h-12 items-center justify-center rounded-full border border-border bg-card text-[15px] font-semibold text-navy"
+                className={mobileAccountButtonClass}
               >
-                Login
-              </a>
-              <a
-                href="#early-access"
-                onClick={() => setOpen(false)}
-                className={btnPrimary}
-              >
-                Get Started
-              </a>
+                {signedIn ? "Dashboard" : "Login"}
+              </Link>
+              {!signedIn ? (
+                <Link
+                  to="/register"
+                  onClick={() => setOpen(false)}
+                  className={btnPrimary}
+                >
+                  Sign up
+                </Link>
+              ) : null}
             </div>
           </nav>
         </div>

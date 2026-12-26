@@ -34,12 +34,47 @@ router.get("/", async (req, res) => {
 
   const workerCount = await User.countDocuments({
     businessId,
-    role: "worker",
+    role: { $in: ["staff", "worker"] },
+    accountStatus: { $in: ["approved", null] },
     isActive: true,
   });
   const recentOrders = await Order.find({ businessId })
     .sort({ createdAt: -1 })
     .limit(5);
+  const orderIds = recentOrders.map((order) => order.id);
+  const recentInvoices = await Invoice.find(
+    { businessId, orderId: { $in: orderIds } },
+    "orderId status",
+  )
+    .sort({ createdAt: -1 })
+    .lean();
+  const paymentStatuses = new Map();
+
+  for (const invoice of recentInvoices) {
+    if (!paymentStatuses.has(invoice.orderId)) {
+      paymentStatuses.set(invoice.orderId, invoice.status);
+    }
+  }
+
+  const assignedStaffIds = recentOrders
+    .map((order) => order.workerId)
+    .filter((workerId) => workerId);
+  const assignedStaff = await User.find(
+    { _id: { $in: assignedStaffIds }, businessId },
+    "name",
+  ).lean();
+  const staffNames = new Map(
+    assignedStaff.map((worker) => [String(worker._id), worker.name]),
+  );
+  const formattedOrders = recentOrders.map((order) => {
+    const orderData = order.toObject();
+    const workerId = order.workerId ? String(order.workerId) : "";
+    orderData.workerId = workerId;
+    orderData.workerName = staffNames.get(workerId) || "";
+    orderData.paymentStatus =
+      paymentStatuses.get(order.id) || order.paymentStatus || "Unpaid";
+    return orderData;
+  });
 
   res.json({
     stats: {
@@ -51,7 +86,7 @@ router.get("/", async (req, res) => {
       revenue,
       workerCount,
     },
-    recentOrders,
+    recentOrders: formattedOrders,
   });
 });
 

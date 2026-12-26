@@ -59,6 +59,15 @@ export async function authenticate(req, res, next) {
       return res.status(401).json({ message: "Invalid or expired token" });
     }
 
+    const staffIsNotApproved =
+      user.role === "staff" && user.accountStatus !== "approved";
+    const oldWorkerWasRejected =
+      user.role === "worker" && ["pending", "rejected"].includes(user.accountStatus);
+
+    if (staffIsNotApproved || oldWorkerWasRejected) {
+      return res.status(403).json({ message: "Staff account is not approved" });
+    }
+
     req.user = user;
     next();
   } catch (error) {

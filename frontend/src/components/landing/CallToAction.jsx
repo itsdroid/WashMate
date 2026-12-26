@@ -1,4 +1,5 @@
 import { ArrowRight } from "lucide-react";
+import { Link } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { Reveal } from "./Reveal";
 import { btnPrimary, container } from "./ui";
@@ -33,10 +34,10 @@ export function CallToAction() {
           <p className="relative mx-auto mt-4 max-w-xl text-base leading-relaxed text-primary-foreground/80 sm:text-lg">
             Bring your orders, customers and daily operations together with WashMate.
           </p>
-          <a href="#early-access" className={cn(btnPrimary, "relative mt-9 bg-dash-charcoal text-dash-card hover:bg-dash-deep")}>
+          <Link to="/register" className={cn(btnPrimary, "relative mt-9 bg-dash-charcoal text-dash-card hover:bg-dash-deep")}>
             Get Started
             <ArrowRight className="size-4" />
-          </a>
+          </Link>
         </Reveal>
       </div>
     </section>

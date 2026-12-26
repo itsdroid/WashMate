@@ -285,7 +285,7 @@ const notifications = [
   {
     icon: PackagePlus,
     title: "Order received",
-    detail: "New order #WM1024",
+    detail: "New order A-103",
     position: "sm:left-[3%] sm:top-[3%]",
     delay: "0s",
   },

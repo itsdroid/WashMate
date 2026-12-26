@@ -38,6 +38,10 @@ router.get("/:id", async (req, res) => {
 });
 
 router.patch("/:id", async (req, res) => {
+  if (req.user.role !== "owner") {
+    return res.status(403).json({ message: "Access denied" });
+  }
+
   const update = {};
 
   if (req.body.name !== undefined) update.name = req.body.name;
@@ -60,6 +64,10 @@ router.patch("/:id", async (req, res) => {
 });
 
 router.delete("/:id", async (req, res) => {
+  if (req.user.role !== "owner") {
+    return res.status(403).json({ message: "Access denied" });
+  }
+
   const customer = await Customer.findOneAndDelete({
     _id: req.params.id,
     businessId: req.user.businessId,

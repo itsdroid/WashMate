@@ -3,7 +3,11 @@ import { useAppData } from "./AppData";
 import { LogoMark } from "./Logo";
 import { sidebarNav } from "./data";
 export function Sidebar({ active }) {
-  const { shop } = useAppData();
+  const { shop, user } = useAppData();
+  const visibleLinks =
+    user.role === "owner"
+      ? sidebarNav
+      : sidebarNav.filter((item) => item.key === "orders" || item.key === "billing");
   return (
     <aside className="hidden w-60 shrink-0 flex-col py-6 pr-4 pl-2 text-sidebar-foreground lg:flex xl:w-64">
       <div className="flex items-center gap-2.5 px-4">
@@ -12,7 +16,7 @@ export function Sidebar({ active }) {
       </div>
 
       <nav aria-label="Main" className="mt-10 flex flex-col gap-1.5">
-        {sidebarNav.map(({ key, label, icon: Icon, badge, to }) => {
+        {visibleLinks.map(({ key, label, icon: Icon, to }) => {
           const className = `flex h-12 items-center gap-3 rounded-full px-5 text-left text-[15px] font-semibold transition-colors ${
             key === active
               ? "bg-sidebar-accent text-sidebar-accent-foreground"
@@ -22,11 +26,6 @@ export function Sidebar({ active }) {
             <>
               <Icon className="size-[18px]" strokeWidth={1.9} />
               <span className="flex-1">{label}</span>
-              {badge ? (
-                <span className="grid size-6 place-items-center rounded-full bg-sidebar-primary text-[11px] font-extrabold text-sidebar-primary-foreground">
-                  {badge}
-                </span>
-              ) : null}
             </>
           );
           return to ? (

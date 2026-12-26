@@ -21,17 +21,17 @@ const stats = [
 ];
 
 const orders = [
-  { id: "#WM1024", name: "Priya Sharma", service: "Wash & Fold", amount: "₹450", status: "Ready" },
+  { id: "A-103", name: "Priya Sharma", service: "Wash & Fold", amount: "₹450", status: "Ready" },
   {
-    id: "#WM1023",
+    id: "A-102",
     name: "Rahul Mehta",
     service: "Dry Clean",
     amount: "₹820",
     status: "Processing",
   },
-  { id: "#WM1022", name: "Anita Desai", service: "Wash & Iron", amount: "₹360", status: "Pending" },
+  { id: "A-101", name: "Anita Desai", service: "Wash & Iron", amount: "₹360", status: "Pending" },
   {
-    id: "#WM1021",
+    id: "A-100",
     name: "Vikram Rao",
     service: "Dry Clean",
     amount: "₹1,150",

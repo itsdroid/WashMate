@@ -13,11 +13,63 @@ function createPasswordHash(password) {
 router.get("/", async (req, res) => {
   const workers = await User.find({
     businessId: req.user.businessId,
-    role: "worker",
+    role: { $in: ["staff", "worker"] },
+    accountStatus: { $in: ["approved", "rejected", null] },
     isActive: true,
   }).sort({ name: 1 });
 
   res.json({ workers });
+});
+
+router.get("/pending", async (req, res) => {
+  const workers = await User.find({
+    businessId: req.user.businessId,
+    role: "staff",
+    accountStatus: "pending",
+    isActive: true,
+  }).sort({ createdAt: 1 });
+
+  res.json({ workers });
+});
+
+router.patch("/:id/approve", async (req, res) => {
+  const worker = await User.findOneAndUpdate(
+    {
+      _id: req.params.id,
+      businessId: req.user.businessId,
+      role: "staff",
+      accountStatus: "pending",
+      isActive: true,
+    },
+    { accountStatus: "approved" },
+    { returnDocument: "after", runValidators: true },
+  );
+
+  if (!worker) {
+    return res.status(404).json({ message: "Pending staff request not found" });
+  }
+
+  res.json({ worker });
+});
+
+router.patch("/:id/reject", async (req, res) => {
+  const worker = await User.findOneAndUpdate(
+    {
+      _id: req.params.id,
+      businessId: req.user.businessId,
+      role: "staff",
+      accountStatus: "pending",
+      isActive: true,
+    },
+    { accountStatus: "rejected" },
+    { returnDocument: "after", runValidators: true },
+  );
+
+  if (!worker) {
+    return res.status(404).json({ message: "Pending staff request not found" });
+  }
+
+  res.json({ worker });
 });
 
 router.post("/", async (req, res) => {
@@ -37,7 +89,8 @@ router.post("/", async (req, res) => {
     email,
     passwordHash: createPasswordHash(password),
     phone,
-    role: "worker",
+    role: "staff",
+    accountStatus: "approved",
     businessId: req.user.businessId,
   });
 
@@ -48,7 +101,7 @@ router.get("/:id", async (req, res) => {
   const worker = await User.findOne({
     _id: req.params.id,
     businessId: req.user.businessId,
-    role: "worker",
+    role: { $in: ["staff", "worker"] },
     isActive: true,
   });
 
@@ -70,7 +123,7 @@ router.patch("/:id", async (req, res) => {
     {
       _id: req.params.id,
       businessId: req.user.businessId,
-      role: "worker",
+      role: { $in: ["staff", "worker"] },
       isActive: true,
     },
     update,
@@ -89,7 +142,7 @@ router.delete("/:id", async (req, res) => {
     {
       _id: req.params.id,
       businessId: req.user.businessId,
-      role: "worker",
+      role: { $in: ["staff", "worker"] },
       isActive: true,
     },
     { isActive: false },

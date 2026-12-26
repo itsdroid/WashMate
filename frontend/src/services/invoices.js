@@ -7,7 +7,11 @@ export async function getInvoices(params) {
 
 export async function getInvoice(id) {
   const response = await api.get(`/invoices/${id}`);
-  return response.data.invoice;
+  return {
+    invoice: response.data.invoice,
+    order: response.data.order,
+    shop: response.data.shop,
+  };
 }
 
 export async function createInvoice(invoice) {
