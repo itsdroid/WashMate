@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
-import { Bell, Search } from "lucide-react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Bell, Search, Users } from "lucide-react";
 import { useAppData } from "./AppData";
 import {
   getNotifications,
@@ -108,69 +108,80 @@ export function Topbar() {
       </label>
 
       {user.role === "owner" ? (
-        <div className="relative order-2 lg:order-3">
-          <button
-            type="button"
-            aria-label={`Notifications${unreadCount ? `, ${unreadCount} unread` : ""}`}
-            aria-expanded={notificationsOpen}
-            onClick={() => setNotificationsOpen((open) => !open)}
-            className="relative grid size-12 place-items-center rounded-full bg-card"
+        <div className="order-2 flex shrink-0 items-center gap-2 lg:order-3">
+          <Link
+            to="/dashboard/workers"
+            aria-label="Staff"
+            className="grid size-12 shrink-0 place-items-center rounded-full bg-card lg:hidden"
           >
-            <Bell className="size-[18px]" strokeWidth={2} />
-            {unreadCount > 0 ? (
-              <span className="absolute top-2.5 right-3 size-2.5 rounded-full bg-primary ring-2 ring-card" />
-            ) : null}
-          </button>
-          {notificationsOpen ? (
-            <section className="absolute top-14 right-0 z-50 w-[min(22rem,calc(100vw-2rem))] rounded-3xl border border-border bg-card p-4 shadow-xl">
-              <div className="flex items-center justify-between gap-3">
-                <h2 className="font-bold">Notifications</h2>
-                {unreadCount > 0 ? (
-                  <button
-                    type="button"
-                    onClick={markAllRead}
-                    className="text-xs font-bold text-primary"
-                  >
-                    Mark all read
-                  </button>
-                ) : null}
-              </div>
-              {notifications.length === 0 ? (
-                <p className="py-7 text-center text-sm text-muted-foreground">
-                  No notifications yet.
-                </p>
-              ) : (
-                <ul className="mt-2 max-h-80 divide-y divide-border overflow-y-auto">
-                  {notifications.map((notification) => (
-                    <li key={notification._id}>
-                      <button
-                        type="button"
-                        onClick={() => openNotification(notification)}
-                        className="w-full py-3 text-left"
-                      >
-                        <span className="flex items-start gap-2">
-                          <span
-                            className={`mt-1.5 size-2 shrink-0 rounded-full ${notification.read ? "bg-border" : "bg-primary"}`}
-                          />
-                          <span className="min-w-0">
-                            <span className="block text-sm font-bold">
-                              {notification.title}
-                            </span>
-                            <span className="mt-1 block text-xs leading-relaxed text-muted-foreground">
-                              {notification.message}
-                            </span>
-                            <span className="mt-1 block text-[11px] text-muted-foreground">
-                              {new Date(notification.createdAt).toLocaleString()}
+            <Users className="size-[18px]" strokeWidth={2} />
+          </Link>
+          <div className="relative">
+            <button
+              type="button"
+              aria-label={`Notifications${unreadCount ? `, ${unreadCount} unread` : ""}`}
+              aria-expanded={notificationsOpen}
+              onClick={() => setNotificationsOpen((open) => !open)}
+              className="relative grid size-12 place-items-center rounded-full bg-card"
+            >
+              <Bell className="size-[18px]" strokeWidth={2} />
+              {unreadCount > 0 ? (
+                <span className="absolute top-2.5 right-3 size-2.5 rounded-full bg-primary ring-2 ring-card" />
+              ) : null}
+            </button>
+            {notificationsOpen ? (
+              <section className="absolute top-14 right-0 z-50 w-[min(22rem,calc(100vw-2rem))] rounded-3xl border border-border bg-card p-4 shadow-xl">
+                <div className="flex items-center justify-between gap-3">
+                  <h2 className="font-bold">Notifications</h2>
+                  {unreadCount > 0 ? (
+                    <button
+                      type="button"
+                      onClick={markAllRead}
+                      className="text-xs font-bold text-primary"
+                    >
+                      Mark all read
+                    </button>
+                  ) : null}
+                </div>
+                {notifications.length === 0 ? (
+                  <p className="py-7 text-center text-sm text-muted-foreground">
+                    No notifications yet.
+                  </p>
+                ) : (
+                  <ul className="mt-2 max-h-80 divide-y divide-border overflow-y-auto">
+                    {notifications.map((notification) => (
+                      <li key={notification._id}>
+                        <button
+                          type="button"
+                          onClick={() => openNotification(notification)}
+                          className="w-full py-3 text-left"
+                        >
+                          <span className="flex items-start gap-2">
+                            <span
+                              className={`mt-1.5 size-2 shrink-0 rounded-full ${notification.read ? "bg-border" : "bg-primary"}`}
+                            />
+                            <span className="min-w-0">
+                              <span className="block text-sm font-bold">
+                                {notification.title}
+                              </span>
+                              <span className="mt-1 block text-xs leading-relaxed text-muted-foreground">
+                                {notification.message}
+                              </span>
+                              <span className="mt-1 block text-[11px] text-muted-foreground">
+                                {new Date(
+                                  notification.createdAt,
+                                ).toLocaleString()}
+                              </span>
                             </span>
                           </span>
-                        </span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
-          ) : null}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            ) : null}
+          </div>
         </div>
       ) : null}
     </header>

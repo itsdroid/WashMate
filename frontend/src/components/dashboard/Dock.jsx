@@ -6,7 +6,7 @@ export function Dock({ active }) {
   const { user } = useAppData();
   const visibleLinks =
     user.role === "owner"
-      ? dockNav
+      ? dockNav.filter((item) => item.key !== "workers")
       : dockNav.filter(
           (item) =>
             item.key === "orders" ||
