@@ -1,4 +1,4 @@
-import { randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
+import { createHash, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import express from "express";
 import { authenticate, createToken } from "../middleware/auth.middleware.js";
 import User from "../models/User.js";
@@ -24,29 +24,68 @@ async function createInvitationCode() {
   return invitationCode;
 }
 
-async function registerOwner(req, res) {
-  const configuredAccessToken = process.env.SIGNUP_ACCESS_TOKEN;
-  const accessToken = req.body.accessToken;
+function getConfiguredSignupTokens() {
+  const rawTokens = process.env.SIGNUP_ACCESS_TOKENS || "";
+  const tokenParts = rawTokens.split(",");
+  const tokens = [];
 
-  if (!configuredAccessToken) {
-    return res.status(503).json({ message: "Sign-up access token is not configured" });
+  for (const part of tokenParts) {
+    const trimmedToken = part.trim();
+    if (trimmedToken) {
+      tokens.push(trimmedToken);
+    }
   }
 
-  if (typeof accessToken !== "string") {
+  return tokens;
+}
+
+function hashAccessToken(accessToken) {
+  return createHash("sha256").update(accessToken).digest("hex");
+}
+
+function isConfiguredSignupToken(accessToken, configuredTokens) {
+  const enteredTokenBuffer = Buffer.from(accessToken);
+  let matches = false;
+
+  for (const configuredToken of configuredTokens) {
+    const configuredTokenBuffer = Buffer.from(configuredToken);
+    if (
+      enteredTokenBuffer.length === configuredTokenBuffer.length &&
+      timingSafeEqual(enteredTokenBuffer, configuredTokenBuffer)
+    ) {
+      matches = true;
+    }
+  }
+
+  return matches;
+}
+
+async function registerOwner(req, res) {
+  const configuredTokens = getConfiguredSignupTokens();
+  const accessToken = req.body.accessToken;
+
+  if (configuredTokens.length === 0) {
+    return res.status(503).json({ message: "Sign-up access tokens are not configured" });
+  }
+
+  if (typeof accessToken !== "string" || !accessToken.trim()) {
     return res.status(403).json({ message: "A valid sign-up access token is required" });
   }
 
-  const enteredTokenBuffer = Buffer.from(accessToken);
-  const configuredTokenBuffer = Buffer.from(configuredAccessToken);
-  const accessTokenMatches =
-    enteredTokenBuffer.length === configuredTokenBuffer.length &&
-    timingSafeEqual(enteredTokenBuffer, configuredTokenBuffer);
+  const cleanedAccessToken = accessToken.trim();
+  const accessTokenMatches = isConfiguredSignupToken(
+    cleanedAccessToken,
+    configuredTokens,
+  );
 
   if (!accessTokenMatches) {
     return res.status(403).json({ message: "A valid sign-up access token is required" });
   }
 
-  const tokenWasUsed = await User.exists({ signupAccessTokenUsed: true });
+  const accessTokenHash = hashAccessToken(cleanedAccessToken);
+  const tokenWasUsed = await User.exists({
+    signupAccessTokenHash: accessTokenHash,
+  });
   if (tokenWasUsed) {
     return res.status(403).json({ message: "This sign-up access token has already been used" });
   }
@@ -83,7 +122,7 @@ async function registerOwner(req, res) {
     shopName: shopName.trim(),
     address: typeof address === "string" ? address.trim() : "",
     openingHours: typeof openingHours === "string" ? openingHours.trim() : "",
-    signupAccessTokenUsed: true,
+    signupAccessTokenHash: accessTokenHash,
     invitationCode: await createInvitationCode(),
     role: "owner",
     accountStatus: "approved",
@@ -92,8 +131,18 @@ async function registerOwner(req, res) {
   try {
     await owner.save();
   } catch (error) {
-    if (error.code === 11000 && error.keyPattern?.signupAccessTokenUsed) {
+    if (
+      error.code === 11000 &&
+      (error.keyPattern?.signupAccessTokenHash ||
+        error.keyValue?.signupAccessTokenHash)
+    ) {
       return res.status(403).json({ message: "This sign-up access token has already been used" });
+    }
+    if (
+      error.code === 11000 &&
+      (error.keyPattern?.email || error.keyValue?.email)
+    ) {
+      return res.status(409).json({ message: "An account with this email already exists" });
     }
     throw error;
   }

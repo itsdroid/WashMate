@@ -16,6 +16,7 @@ const userSchema = new mongoose.Schema(
     notifyReady: { type: Boolean, default: false },
     dailySummary: { type: Boolean, default: false },
     signupAccessTokenUsed: { type: Boolean, select: false },
+    signupAccessTokenHash: { type: String, select: false, unique: true, sparse: true },
     invitationCode: { type: String, uppercase: true, trim: true, unique: true, sparse: true },
     role: {
       type: String,
@@ -40,16 +41,12 @@ const userSchema = new mongoose.Schema(
       transform: (document, user) => {
         delete user.passwordHash;
         delete user.signupAccessTokenUsed;
+        delete user.signupAccessTokenHash;
         delete user.__v;
         return user;
       },
     },
   },
-);
-
-userSchema.index(
-  { signupAccessTokenUsed: 1 },
-  { unique: true, partialFilterExpression: { signupAccessTokenUsed: true } },
 );
 
 export default mongoose.model("User", userSchema);
